@@ -1,0 +1,6 @@
+{
+  "name": "Ô Ăn Quan 3D Studio",
+  "description": "Game dân gian Ô Ăn Quan 3D cao cấp với đồ họa Three.js tinh xảo, 4 chủ đề vật liệu, phổ màu tùy biến, âm thanh Web Audio API, lịch sử tua ngược và AI Minimax.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
