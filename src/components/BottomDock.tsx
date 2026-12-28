@@ -67,7 +67,7 @@ export function BottomDock({
     animSpeed === 'slow' ? 'Chậm' : animSpeed === 'fast' ? 'Nhanh' : 'Vừa';
 
   return (
-    <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center w-max max-w-[96vw] pointer-events-none">
+    <div data-studio-dock className="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center w-max max-w-[96vw] pointer-events-none">
       {/* Collapse / Expand Cinema Toggle */}
       <button
         type="button"

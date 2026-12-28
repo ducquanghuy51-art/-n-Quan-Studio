@@ -1,4 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { App as NativeApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+import { feedback } from './platform/feedback';
+import { readMatch, writeMatch, readRecords, recordResult, makeMatchId } from './platform/storage';
+import { TouchBoard, useCompactLayout } from './components/TouchBoard';
+import { RecordsModal } from './components/RecordsModal';
 import { AnimatePresence } from 'framer-motion';
 import type {
   AIDifficulty,
@@ -71,6 +77,10 @@ function loadSavedPrefs(): {
   palette?: CustomPalette;
   animSpeed?: AnimationSpeed;
   previewEnabled?: boolean;
+  mode?: GameMode;
+  difficulty?: AIDifficulty;
+  muted?: boolean;
+  volume?: number;
 } {
   try {
     const raw = localStorage.getItem(PREFS_STORAGE_KEY);
@@ -90,8 +100,8 @@ export default function App() {
 
   // Core game & match configuration
   const [phase, setPhase] = useState<GamePhase>(autoStart ? 'playing' : 'title');
-  const [mode, setMode] = useState<GameMode>('ai');
-  const [difficulty, setDifficulty] = useState<AIDifficulty>('medium');
+  const [mode, setMode] = useState<GameMode>(saved.mode ?? 'ai');
+  const [difficulty, setDifficulty] = useState<AIDifficulty>(saved.difficulty ?? 'medium');
   const [rules, setRules] = useState<GameRules>(DEFAULT_RULES);
 
   // Visual & audio preferences
@@ -102,8 +112,8 @@ export default function App() {
   const [cameraMode, setCameraMode] = useState<CameraMode>('isometric');
   const [animSpeed, setAnimSpeed] = useState<AnimationSpeed>(saved.animSpeed ?? 'normal');
   const [previewEnabled, setPreviewEnabled] = useState<boolean>(saved.previewEnabled ?? true);
-  const [muted, setMuted] = useState<boolean>(false);
-  const [volume, setVolume] = useState<number>(0.65);
+  const [muted, setMuted] = useState<boolean>(saved.muted ?? false);
+  const [volume, setVolume] = useState<number>(saved.volume ?? 0.65);
 
   // Game state & time-travel history
   const [gameState, setGameState] = useState<GameState>(() => createInitialState(DEFAULT_RULES));
@@ -122,6 +132,12 @@ export default function App() {
   const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
   const [activeDrawer, setActiveDrawer] = useState<'none' | 'history' | 'palette'>('none');
   const [showRulesModal, setShowRulesModal] = useState<boolean>(false);
+  const [showRecords, setShowRecords] = useState(false);
+  const [savedMatch, setSavedMatch] = useState(readMatch);
+  const [records, setRecords] = useState(readRecords);
+  const [forceTouchBoard, setForceTouchBoard] = useState(false);
+  const compact = useCompactLayout() || forceTouchBoard;
+  const matchIdRef = useRef(makeMatchId());
 
   // Refs for isolated Three.js canvas lifecycle & async cancellation
   const canvasMountRef = useRef<HTMLDivElement>(null);
@@ -153,12 +169,25 @@ export default function App() {
     try {
       localStorage.setItem(
         PREFS_STORAGE_KEY,
-        JSON.stringify({ themeId, palette, animSpeed, previewEnabled }),
+        JSON.stringify({ themeId, palette, animSpeed, previewEnabled, mode, difficulty, muted, volume }),
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [themeId, palette, animSpeed, previewEnabled]);
+  }, [themeId, palette, animSpeed, previewEnabled, mode, difficulty, muted, volume]);
+
+  useEffect(() => {
+    soundEngine.setMuted(muted);
+    soundEngine.setVolume(volume);
+  }, [muted, volume]);
+
+  // Persist complete turns so interrupted animations never corrupt a match.
+  useEffect(() => {
+    if (phase === 'title') return;
+    const match = { id: matchIdRef.current, state: gameState, history, historyIndex, mode, difficulty, rules };
+    if (writeMatch(match)) setSavedMatch(match);
+    if (gameState.isGameOver) setRecords(recordResult(match));
+  }, [phase, gameState, history, historyIndex, mode, difficulty, rules]);
 
   const showDramaBanner = useCallback(
     (title: string, subtitle: string, tone: DramaBanner['tone'], durationMs = 2000) => {
@@ -201,6 +230,7 @@ export default function App() {
     if (s.gameState.board[pitIndex].stones <= 0) return;
 
     soundEngine.playSelect();
+    void feedback('select');
     setSelectedPit((prev) => (prev === pitIndex ? null : pitIndex));
     setHoverDirection(null);
   }, []);
@@ -208,9 +238,11 @@ export default function App() {
   // Mount Three.js BoardScene3D ONCE in isolated div
   useEffect(() => {
     const container = canvasMountRef.current;
-    if (!container) return;
+    if (!container || compact) return;
 
-    const scene = new BoardScene3D(container, {
+    let scene: BoardScene3D;
+    try {
+      scene = new BoardScene3D(container, {
       onPitHover: (pitIdx) => {
         setHoveredPit(pitIdx);
       },
@@ -220,35 +252,39 @@ export default function App() {
       onProjectionUpdate: (coords) => {
         setProjectedCoords(coords);
       },
-    });
+      });
+    } catch {
+      setForceTouchBoard(true);
+      return;
+    }
     sceneRef.current = scene;
 
     return () => {
       scene.dispose();
       sceneRef.current = null;
     };
-  }, [handleSelectPit]);
+  }, [handleSelectPit, compact]);
 
   // Sync Three.js scene with theme, palette, phase, camera, speed, and board state
   useEffect(() => {
     sceneRef.current?.applyTheme(themeId, palette);
-  }, [themeId]);
+  }, [themeId, compact]);
 
   useEffect(() => {
     sceneRef.current?.applyPalette(palette);
-  }, [palette]);
+  }, [palette, compact]);
 
   useEffect(() => {
     sceneRef.current?.setGamePhase(phase);
-  }, [phase]);
+  }, [phase, compact]);
 
   useEffect(() => {
     sceneRef.current?.setCameraMode(cameraMode);
-  }, [cameraMode]);
+  }, [cameraMode, compact]);
 
   useEffect(() => {
     sceneRef.current?.setAnimationSpeed(animSpeed);
-  }, [animSpeed]);
+  }, [animSpeed, compact]);
 
   useEffect(() => {
     sceneRef.current?.setBoardState(
@@ -265,11 +301,11 @@ export default function App() {
       },
       gameState.currentPlayer,
     );
-  }, [displayBoard, gameState.players, gameState.currentPlayer]);
+  }, [displayBoard, gameState.players, gameState.currentPlayer, compact]);
 
   useEffect(() => {
     sceneRef.current?.setInteractiveState(selectedPit, hoveredPit, activePreview);
-  }, [selectedPit, hoveredPit, activePreview]);
+  }, [selectedPit, hoveredPit, activePreview, compact]);
 
   // Execute a move and animate its granular step-by-step timeline in 3D + Audio + Framer Motion
   const executeMove = useCallback(
@@ -303,6 +339,7 @@ export default function App() {
 
           if (step.type === 'pickup') {
             soundEngine.playPickup();
+            void feedback('select');
             setDisplayBoard(step.boardAfter);
             await wait(Math.round(160 * speedFactor));
           } else if (step.type === 'drop') {
@@ -319,6 +356,7 @@ export default function App() {
             if (animTokenRef.current !== token) return;
             setDisplayBoard(step.boardAfter);
           } else if (step.type === 'capture') {
+            void feedback('capture');
             const isQuan = Boolean(step.capturedMandarin);
             const combo = step.comboCount ?? 1;
             const pts = step.pointsGained ?? 0;
@@ -419,6 +457,7 @@ export default function App() {
 
         if (committedState.isGameOver) {
           soundEngine.playVictoryFanfare();
+          void feedback('finish');
           window.setTimeout(() => {
             if (animTokenRef.current === token) {
               setPhase('gameover');
@@ -501,6 +540,7 @@ export default function App() {
 
   // Match lifecycle actions
   const startNewGame = useCallback(() => {
+    matchIdRef.current = makeMatchId();
     cancelRunningAnimations();
     const fresh = createInitialState(rules);
     setGameState(fresh);
@@ -518,6 +558,24 @@ export default function App() {
     }
     soundEngine.playSelect();
   }, [rules, cancelRunningAnimations]);
+
+  const resumeMatch = useCallback(() => {
+    const match = readMatch();
+    if (!match) return;
+    cancelRunningAnimations();
+    matchIdRef.current = match.id;
+    const state = cloneState(match.state);
+    setGameState(state);
+    setDisplayBoard(state.board);
+    setHistory(match.history);
+    setHistoryIndex(match.historyIndex);
+    setMode(match.mode);
+    setDifficulty(match.difficulty);
+    setRules(match.rules);
+    setSelectedPit(null);
+    setHoverDirection(null);
+    setPhase(state.isGameOver ? 'gameover' : 'playing');
+  }, [cancelRunningAnimations]);
 
   // Time-travel snapshot navigation (Undo / Undo 2 / Redo / Jump to any turn)
   const jumpToHistoryIndex = useCallback(
@@ -563,11 +621,48 @@ export default function App() {
     soundEngine.setVolume(v);
   }, [muted]);
 
+  const backRef = useRef({ phase, selectedPit, activeDrawer, showRulesModal, showRecords });
+  backRef.current = { phase, selectedPit, activeDrawer, showRulesModal, showRecords };
+  useEffect(() => {
+    const pauseInBackground = () => {
+      if (backRef.current.phase !== 'playing') return;
+      cancelRunningAnimations();
+      setDisplayBoard(stateRef.current.gameState.board);
+      setSelectedPit(null);
+      setHoverDirection(null);
+      setPhase('paused');
+    };
+    const onVisibility = () => { if (document.hidden) pauseInBackground(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    const listeners = Capacitor.isNativePlatform() ? [
+      NativeApp.addListener('appStateChange', ({ isActive }) => { if (!isActive) pauseInBackground(); }),
+      NativeApp.addListener('backButton', () => {
+        const s = backRef.current;
+        if (s.showRulesModal) setShowRulesModal(false);
+        else if (s.showRecords) setShowRecords(false);
+        else if (s.activeDrawer !== 'none') setActiveDrawer('none');
+        else if (s.selectedPit !== null) { setSelectedPit(null); setHoverDirection(null); }
+        else if (s.phase === 'playing') {
+          cancelRunningAnimations();
+          setDisplayBoard(stateRef.current.gameState.board);
+          setPhase('paused');
+        } else if (s.phase === 'paused') setPhase('playing');
+        else if (s.phase === 'gameover') setPhase('title');
+        else void NativeApp.exitApp();
+      }),
+    ] : [];
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      listeners.forEach(listener => { void listener.then(handle => handle.remove()); });
+    };
+  }, [cancelRunningAnimations]);
+
   // Global keyboard shortcuts (Title Enter/Space, Esc/P Pause, H Dock, M Mute, 1-5 pit, ArrowLeft/Right sow)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
 
+      if (showRecords) { if (e.key === 'Escape') setShowRecords(false); return; }
       if (phase === 'title') {
         if ((e.key === 'Enter' || e.key === ' ') && !showRulesModal) {
           e.preventDefault();
@@ -621,6 +716,7 @@ export default function App() {
   }, [
     phase,
     showRulesModal,
+    showRecords,
     selectedPit,
     activeDrawer,
     gameState.currentPlayer,
@@ -632,7 +728,7 @@ export default function App() {
 
   return (
     <div
-      className="relative w-full h-full overflow-hidden"
+      className={'relative w-full h-full overflow-hidden' + (compact ? ' app-compact' : '')}
       style={{ backgroundColor: THEMES[themeId].bgColor }}
     >
       {/* Dedicated Isolated WebGL Canvas Mount (never re-mounts on HUD state changes) */}
@@ -654,14 +750,31 @@ export default function App() {
           onRulesChange={setRules}
           onThemeChange={handleThemeChange}
           onStart={startNewGame}
+          onResume={savedMatch && !savedMatch.state.isGameOver ? resumeMatch : undefined}
+          onRecords={() => setShowRecords(true)}
           onOpenRules={() => setShowRulesModal(true)}
         />
       )}
 
       {/* Active Playing HUD */}
+      {phase !== 'title' && compact && (
+        <TouchBoard
+          board={displayBoard} gameState={gameState} mode={mode} themeId={themeId}
+          palette={palette} selectedPit={selectedPit} isAnimating={isAnimating}
+          isAIThinking={isAIThinking} muted={muted} paused={phase === 'paused'}
+          canUndo={historyIndex > 0} previewEnabled={previewEnabled}
+          onSelectPit={handleSelectPit} onMove={executeMove}
+          onCancel={() => { setSelectedPit(null); setHoverDirection(null); }}
+          onPause={() => { if (phase === 'playing') { cancelRunningAnimations(); setDisplayBoard(gameState.board); setPhase('paused'); } else if (phase === 'paused') setPhase('playing'); }}
+          onMute={handleToggleMute} onRules={() => setShowRulesModal(true)}
+          onHistory={() => setActiveDrawer('history')} onUndo={() => jumpToHistoryIndex(historyIndex - 1)}
+          onPalette={() => setActiveDrawer('palette')} onTheme={handleThemeChange}
+          onPreview={() => setPreviewEnabled(value => !value)}
+        />
+      )}
       {phase !== 'title' && (
         <>
-          <TopScoreHUD
+          {!compact && <><TopScoreHUD
             gameState={gameState}
             mode={mode}
             themeId={themeId}
@@ -722,6 +835,7 @@ export default function App() {
             }
           />
 
+          </>}
           <AnimatePresence>
             {activeDrawer === 'palette' && (
               <PaletteDrawer
@@ -749,6 +863,8 @@ export default function App() {
           </AnimatePresence>
         </>
       )}
+
+      {showRecords && <RecordsModal records={records} themeId={themeId} onClose={() => setShowRecords(false)} />}
 
       {/* Status Modals (Rules, Pause, Game Over) */}
       <AnimatePresence>

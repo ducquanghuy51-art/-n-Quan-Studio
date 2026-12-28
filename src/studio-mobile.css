@@ -1,0 +1,117 @@
+/* Safe areas are respected by the HUD and the compact touch layout. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+[data-studio-hud] {
+  top: calc(12px + var(--safe-top));
+  left: max(12px, var(--safe-left));
+  right: max(12px, var(--safe-right));
+}
+[data-studio-dock] { bottom: calc(12px + var(--safe-bottom)); }
+[data-title-overlay] {
+  padding-top: max(16px, var(--safe-top));
+  padding-bottom: max(16px, var(--safe-bottom));
+  padding-left: max(16px, var(--safe-left));
+  padding-right: max(16px, var(--safe-right));
+}
+.studio-title-secondary {
+  min-height: 44px; width: 100%; border: 1px solid currentColor;
+  border-radius: 9px; font-size: .875rem; font-weight: 600;
+  background: rgba(20, 14, 10, .45); color: #f6e7cc;
+}
+.app-compact [data-testid="three-canvas-container"] { visibility: hidden; }
+.app-compact [data-title-overlay] {
+  overflow-y: auto; pointer-events: auto; justify-content: flex-start;
+  gap: 1rem; background: linear-gradient(155deg, #2b201a, #120f0d) !important;
+}
+.app-compact [data-title-overlay] > * { flex-shrink: 0; }
+.app-compact [data-title-overlay] button { min-height: 44px; white-space: normal; }
+.studio-touch-game {
+  position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+  gap: 12px; overflow: auto; overscroll-behavior: contain;
+  padding: calc(10px + var(--safe-top)) max(12px, var(--safe-right))
+    calc(10px + var(--safe-bottom)) max(12px, var(--safe-left));
+}
+.studio-touch-header {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  gap: 8px; width: min(100%, 960px); margin: 0 auto;
+}
+.studio-touch-score {
+  border: 1px solid; border-radius: 12px; padding: 6px 12px;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  background: rgba(110, 90, 70, .12);
+}
+.studio-touch-score span, .studio-touch-turn small { font-size: .75rem; }
+.studio-touch-score strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.studio-touch-turn { display: flex; flex-direction: column; text-align: center; }
+.studio-touch-turn strong { font-size: .9rem; }
+.studio-touch-center {
+  width: min(100%, 960px); margin: auto; display: flex; flex-direction: column; gap: 10px;
+}
+.studio-touch-grid {
+  display: grid; grid-template-columns: 1.1fr repeat(5, minmax(0, 1fr)) 1.1fr;
+  grid-template-rows: repeat(2, minmax(64px, 1fr)); gap: 5px;
+  height: clamp(140px, 36dvh, 340px); padding: 8px;
+  border: 2px solid rgba(167, 118, 64, .8); border-radius: 18px;
+  background: rgba(141, 100, 57, .16); box-shadow: inset 0 0 20px rgba(0,0,0,.12);
+}
+.studio-touch-pit {
+  position: relative; min-width: 0; border: 1.5px solid; border-radius: 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; touch-action: manipulation; font-variant-numeric: tabular-nums;
+}
+.studio-touch-pit:disabled { cursor: default; }
+.studio-touch-pit:not(:disabled) { cursor: pointer; }
+.studio-touch-pit.is-selected { box-shadow: inset 0 0 0 2px currentColor; }
+.studio-touch-pit small { font-size: clamp(9px, 2.4vw, 13px); line-height: 1.1; }
+.studio-touch-pit strong { font-size: clamp(20px, 5vw, 34px); line-height: 1; }
+.studio-mandarin-mark { font-size: .7rem; color: #d89a35; }
+.studio-touch-directions {
+  min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.studio-touch-directions p { font-size: .875rem; text-align: center; }
+.studio-touch-directions button, .studio-touch-tools button {
+  min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  gap: 6px; border: 1px solid currentColor; border-radius: 10px;
+  padding: 0 12px; background: rgba(130, 110, 90, .13); touch-action: manipulation;
+}
+.studio-touch-directions button { font-weight: 700; }
+.studio-touch-tools {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+  width: min(100%, 960px); margin: 0 auto;
+}
+.studio-touch-tools button { width: 44px; padding: 0; }
+.studio-touch-tools button svg { width: 19px; height: 19px; }
+.studio-touch-tools button:disabled { opacity: .4; }
+.studio-records-backdrop {
+  position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.65);
+  display: grid; place-items: center; padding: 16px;
+}
+.studio-records-panel {
+  width: min(100%, 480px); max-height: 85dvh; overflow: auto;
+  border: 1px solid; border-radius: 18px; padding: 18px;
+}
+.studio-records-panel header, .studio-records-list article {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.studio-records-panel h2 { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.studio-records-panel header button { width: 44px; height: 44px; display: grid; place-items: center; }
+.studio-records-list article { padding: 12px 0; border-bottom: 1px solid rgba(150,150,150,.3); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .studio-touch-game { gap: 5px; padding-top: calc(4px + var(--safe-top)); padding-bottom: calc(4px + var(--safe-bottom)); }
+  .studio-touch-grid { height: clamp(120px, 38dvh, 200px); grid-template-rows: repeat(2, minmax(48px, 1fr)); padding: 4px; }
+  .studio-touch-center { gap: 3px; }
+  .studio-touch-score { padding: 3px 8px; }
+}
+@media (min-width: 701px) and (pointer: coarse) {
+  [data-studio-hud] button, [data-studio-dock] button { min-height: 44px; }
+  [data-studio-hud] button { min-width: 44px; }
+  [data-studio-dock] { max-width: calc(100vw - 32px); }
+}
+
+@media (min-width: 701px) and (pointer: coarse) {
+  [data-studio-pit] { min-width: 44px; min-height: 44px; justify-content: center; }
+}

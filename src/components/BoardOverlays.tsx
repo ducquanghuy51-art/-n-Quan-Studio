@@ -107,6 +107,7 @@ export function BoardOverlays({
                   e.stopPropagation();
                   onSelectPit(cell.index);
                 }}
+                data-studio-pit
                 aria-label={`Chọn ${getPitDisplayLabel(cell.index)} (${cell.stones} quân)`}
                 className="pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-mono-num text-xs font-bold shadow-md transition-transform hover:scale-110 active:scale-95 cursor-pointer whitespace-nowrap"
                 style={{

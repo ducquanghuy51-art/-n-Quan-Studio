@@ -1229,6 +1229,8 @@ export class BoardScene3D {
     const dom = this.renderer.domElement;
     dom.addEventListener('pointermove', this.onPointerMove);
     dom.addEventListener('pointerdown', this.onPointerDown);
+    dom.addEventListener('pointerup', this.onPointerUp);
+    dom.addEventListener('pointercancel', this.onPointerCancel);
     dom.addEventListener('webglcontextlost', this.onContextLost);
   }
 
@@ -1250,7 +1252,7 @@ export class BoardScene3D {
   }
 
   private onPointerMove = (e: PointerEvent) => {
-    if (this.gamePhase !== 'playing') return;
+    if (this.gamePhase !== 'playing' || e.pointerType === 'touch') return;
     const now = performance.now();
     if (now - this.lastRaycastTime < 36) return;
     this.lastRaycastTime = now;
@@ -1265,13 +1267,20 @@ export class BoardScene3D {
     }
   };
 
+  private pointerStart: { id: number; x: number; y: number; pit: number | null } | null = null;
   private onPointerDown = (e: PointerEvent) => {
+    if (!e.isPrimary) { this.pointerStart = null; return; }
     if (e.button !== 0 || this.gamePhase !== 'playing') return;
-    const hit = this.getHitPit(e.clientX, e.clientY);
-    if (hit !== null) {
-      this.callbacks.onPitClick(hit);
-    }
+    this.pointerStart = { id: e.pointerId, x: e.clientX, y: e.clientY, pit: this.getHitPit(e.clientX, e.clientY) };
   };
+  private onPointerUp = (e: PointerEvent) => {
+    const start = this.pointerStart;
+    this.pointerStart = null;
+    if (!start || start.id !== e.pointerId || start.pit === null || this.gamePhase !== 'playing') return;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) return;
+    if (this.getHitPit(e.clientX, e.clientY) === start.pit) this.callbacks.onPitClick(start.pit);
+  };
+  private onPointerCancel = () => { this.pointerStart = null; };
 
   private handleResize(): void {
     if (this.disposed) return;
@@ -1522,6 +1531,8 @@ export class BoardScene3D {
     const dom = this.renderer.domElement;
     dom.removeEventListener('pointermove', this.onPointerMove);
     dom.removeEventListener('pointerdown', this.onPointerDown);
+    dom.removeEventListener('pointerup', this.onPointerUp);
+    dom.removeEventListener('pointercancel', this.onPointerCancel);
     dom.removeEventListener('webglcontextlost', this.onContextLost);
     this.controls.dispose();
     if (this.currentTextures) {

@@ -12,6 +12,8 @@ interface TitleOverlayProps {
   onRulesChange: (rules: GameRules) => void;
   onThemeChange: (id: ThemeId) => void;
   onStart: () => void;
+  onResume?: () => void;
+  onRecords: () => void;
   onOpenRules: () => void;
 }
 
@@ -25,12 +27,15 @@ export function TitleOverlay({
   onRulesChange,
   onThemeChange,
   onStart,
+  onResume,
+  onRecords,
   onOpenRules,
 }: TitleOverlayProps) {
   const theme = THEMES[themeId];
 
   return (
     <div
+      data-title-overlay
       className="fixed inset-0 z-30 flex flex-col justify-between p-5 sm:p-8 pointer-events-none"
       style={{
         background:
@@ -245,6 +250,8 @@ export function TitleOverlay({
             >
               Bắt đầu ván đấu
             </button>
+            {onResume && <button type="button" className="studio-title-secondary" onClick={onResume}>Tiếp tục ván</button>}
+            <button type="button" className="studio-title-secondary" onClick={onRecords}>Kỷ lục &amp; lịch sử</button>
             <button
               type="button"
               onClick={onOpenRules}

@@ -50,7 +50,7 @@ export function TopScoreHUD({
         : `Lượt ${p2Label}`;
 
   return (
-    <div className="fixed top-3 left-3 right-3 z-20 flex items-start justify-between gap-3 pointer-events-none">
+    <div data-studio-hud className="fixed top-3 left-3 right-3 z-20 flex items-start justify-between gap-3 pointer-events-none">
       {/* Compact Unified Scoreboard Strip (Top Left-Center) */}
       <div
         className="flex flex-wrap items-center gap-3 sm:gap-5 px-4 py-2.5 rounded-xl border shadow-lg pointer-events-auto"
