@@ -39,11 +39,11 @@ import { BoardScene3D, type ProjectedCellCoord } from './scene/BoardScene3D';
 import { TitleOverlay } from './components/TitleOverlay';
 import { TopScoreHUD } from './components/TopScoreHUD';
 import { BoardOverlays, type DramaBanner } from './components/BoardOverlays';
-import { BottomDock } from './components/BottomDock';
+import { StudioControls } from './components/StudioControls';
 import { PaletteDrawer } from './components/PaletteDrawer';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { RulesModal } from './components/RulesModal';
-import { GameOverModal, PauseModal } from './components/GameModals';
+import { GameOverModal } from './components/GameModals';
 
 const PREFS_STORAGE_KEY = 'o_an_quan_3d_prefs_v1';
 
@@ -129,7 +129,8 @@ export default function App() {
   const [isAIThinking, setIsAIThinking] = useState<boolean>(false);
   const [projectedCoords, setProjectedCoords] = useState<ProjectedCellCoord[]>([]);
   const [banner, setBanner] = useState<DramaBanner | null>(null);
-  const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
+  const [controlsOpen, setControlsOpen] = useState<boolean>(false);
+  const [confirmNew, setConfirmNew] = useState(false);
   const [activeDrawer, setActiveDrawer] = useState<'none' | 'history' | 'palette'>('none');
   const [showRulesModal, setShowRulesModal] = useState<boolean>(false);
   const [showRecords, setShowRecords] = useState(false);
@@ -559,6 +560,32 @@ export default function App() {
     soundEngine.playSelect();
   }, [rules, cancelRunningAnimations]);
 
+  const togglePause = useCallback(() => {
+    const current = stateRef.current;
+    if (current.phase === 'playing') {
+      cancelRunningAnimations();
+      setDisplayBoard(current.gameState.board);
+      setSelectedPit(null);
+      setHoverDirection(null);
+      setPhase('paused');
+    } else if (current.phase === 'paused') {
+      setPhase('playing');
+    }
+    setControlsOpen(false);
+    setConfirmNew(false);
+  }, [cancelRunningAnimations]);
+
+  const goHome = useCallback(() => {
+    cancelRunningAnimations();
+    setDisplayBoard(stateRef.current.gameState.board);
+    setSelectedPit(null);
+    setHoverDirection(null);
+    setActiveDrawer('none');
+    setControlsOpen(false);
+    setConfirmNew(false);
+    setPhase('title');
+  }, [cancelRunningAnimations]);
+
   const resumeMatch = useCallback(() => {
     const match = readMatch();
     if (!match) return;
@@ -621,8 +648,8 @@ export default function App() {
     soundEngine.setVolume(v);
   }, [muted]);
 
-  const backRef = useRef({ phase, selectedPit, activeDrawer, showRulesModal, showRecords });
-  backRef.current = { phase, selectedPit, activeDrawer, showRulesModal, showRecords };
+  const backRef = useRef({ phase, selectedPit, activeDrawer, showRulesModal, showRecords, controlsOpen, confirmNew });
+  backRef.current = { phase, selectedPit, activeDrawer, showRulesModal, showRecords, controlsOpen, confirmNew };
   useEffect(() => {
     const pauseInBackground = () => {
       if (backRef.current.phase !== 'playing') return;
@@ -640,13 +667,11 @@ export default function App() {
         const s = backRef.current;
         if (s.showRulesModal) setShowRulesModal(false);
         else if (s.showRecords) setShowRecords(false);
+        else if (s.confirmNew) setConfirmNew(false);
+        else if (s.controlsOpen) setControlsOpen(false);
         else if (s.activeDrawer !== 'none') setActiveDrawer('none');
         else if (s.selectedPit !== null) { setSelectedPit(null); setHoverDirection(null); }
-        else if (s.phase === 'playing') {
-          cancelRunningAnimations();
-          setDisplayBoard(stateRef.current.gameState.board);
-          setPhase('paused');
-        } else if (s.phase === 'paused') setPhase('playing');
+        else if (s.phase === 'playing' || s.phase === 'paused') togglePause();
         else if (s.phase === 'gameover') setPhase('title');
         else void NativeApp.exitApp();
       }),
@@ -655,7 +680,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', onVisibility);
       listeners.forEach(listener => { void listener.then(handle => handle.remove()); });
     };
-  }, [cancelRunningAnimations]);
+  }, [cancelRunningAnimations, togglePause]);
 
   // Global keyboard shortcuts (Title Enter/Space, Esc/P Pause, H Dock, M Mute, 1-5 pit, ArrowLeft/Right sow)
   useEffect(() => {
@@ -678,6 +703,11 @@ export default function App() {
         return;
       }
 
+      if (e.key === 'Escape' && (confirmNew || controlsOpen)) {
+        setConfirmNew(false);
+        setControlsOpen(false);
+        return;
+      }
       if (e.key === 'Escape' || e.key.toLowerCase() === 'p') {
         e.preventDefault();
         if (selectedPit !== null && e.key === 'Escape') {
@@ -688,14 +718,14 @@ export default function App() {
           setActiveDrawer('none');
           return;
         }
-        setPhase((curr) => (curr === 'playing' ? 'paused' : curr === 'paused' ? 'playing' : curr));
+        togglePause();
         return;
       }
 
       if (phase !== 'playing') return;
 
       if (e.key.toLowerCase() === 'h') {
-        setDockCollapsed((c) => !c);
+        setControlsOpen((c) => !c);
       } else if (e.key.toLowerCase() === 'm') {
         handleToggleMute();
       } else if (e.key >= '1' && e.key <= '5') {
@@ -717,6 +747,9 @@ export default function App() {
     phase,
     showRulesModal,
     showRecords,
+    controlsOpen,
+    confirmNew,
+    togglePause,
     selectedPit,
     activeDrawer,
     gameState.currentPlayer,
@@ -757,37 +790,29 @@ export default function App() {
       )}
 
       {/* Active Playing HUD */}
+      {phase !== 'title' && phase !== 'gameover' && activeDrawer === 'none' && !showRulesModal && <StudioControls
+        themeId={themeId} paused={phase === 'paused'} hasProgress={gameState.turnCount > 0 || isAnimating}
+        compact={compact} controlsOpen={controlsOpen} confirmNew={confirmNew}
+        muted={muted} volume={volume} cameraMode={cameraMode} animSpeed={animSpeed}
+        previewEnabled={previewEnabled} canUndo={historyIndex > 0} canRedo={historyIndex < history.length - 1}
+        onTheme={handleThemeChange} onPause={togglePause} onHome={goHome} onNew={startNewGame}
+        onControls={setControlsOpen} onConfirmNew={setConfirmNew} onMute={handleToggleMute}
+        onVolume={handleVolumeChange} onCamera={setCameraMode} onSpeed={setAnimSpeed}
+        onPreview={() => setPreviewEnabled(p => !p)}
+        onUndo={() => jumpToHistoryIndex(historyIndex - 1)} onRedo={() => jumpToHistoryIndex(historyIndex + 1)}
+        onDrawer={setActiveDrawer} onRules={() => setShowRulesModal(true)}
+      />}
       {phase !== 'title' && compact && (
-        <TouchBoard
-          board={displayBoard} gameState={gameState} mode={mode} themeId={themeId}
+        <TouchBoard board={displayBoard} gameState={gameState} mode={mode} themeId={themeId}
           palette={palette} selectedPit={selectedPit} isAnimating={isAnimating}
-          isAIThinking={isAIThinking} muted={muted} paused={phase === 'paused'}
-          canUndo={historyIndex > 0} previewEnabled={previewEnabled}
+          isAIThinking={isAIThinking} paused={phase === 'paused'} previewEnabled={previewEnabled}
           onSelectPit={handleSelectPit} onMove={executeMove}
-          onCancel={() => { setSelectedPit(null); setHoverDirection(null); }}
-          onPause={() => { if (phase === 'playing') { cancelRunningAnimations(); setDisplayBoard(gameState.board); setPhase('paused'); } else if (phase === 'paused') setPhase('playing'); }}
-          onMute={handleToggleMute} onRules={() => setShowRulesModal(true)}
-          onHistory={() => setActiveDrawer('history')} onUndo={() => jumpToHistoryIndex(historyIndex - 1)}
-          onPalette={() => setActiveDrawer('palette')} onTheme={handleThemeChange}
-          onPreview={() => setPreviewEnabled(value => !value)}
-        />
+          onCancel={() => { setSelectedPit(null); setHoverDirection(null); }} />
       )}
       {phase !== 'title' && (
         <>
-          {!compact && <><TopScoreHUD
-            gameState={gameState}
-            mode={mode}
-            themeId={themeId}
-            palette={palette}
-            isAnimating={isAnimating}
-            isAIThinking={isAIThinking}
-            muted={muted}
-            volume={volume}
-            onToggleMute={handleToggleMute}
-            onVolumeChange={handleVolumeChange}
-            onOpenRules={() => setShowRulesModal(true)}
-            onPause={() => setPhase('paused')}
-          />
+          {!compact && <><TopScoreHUD gameState={gameState} mode={mode} themeId={themeId}
+            palette={palette} isAnimating={isAnimating} isAIThinking={isAIThinking} paused={phase === 'paused'} />
 
           <BoardOverlays
             board={displayBoard}
@@ -797,7 +822,7 @@ export default function App() {
             themeId={themeId}
             palette={palette}
             mandarinValue={gameState.rules.mandarinValue}
-            isAnimating={isAnimating}
+            isAnimating={isAnimating || phase === 'paused'}
             isAIThinking={isAIThinking}
             selectedPit={selectedPit}
             previewEnabled={previewEnabled}
@@ -810,29 +835,6 @@ export default function App() {
               setSelectedPit(null);
               setHoverDirection(null);
             }}
-          />
-
-          <BottomDock
-            collapsed={dockCollapsed}
-            themeId={themeId}
-            cameraMode={cameraMode}
-            animSpeed={animSpeed}
-            previewEnabled={previewEnabled}
-            canUndo={historyIndex > 0}
-            canRedo={historyIndex < history.length - 1}
-            historyCount={history.length}
-            activeDrawer={activeDrawer}
-            onToggleCollapse={() => setDockCollapsed((c) => !c)}
-            onThemeChange={handleThemeChange}
-            onCameraModeChange={setCameraMode}
-            onSpeedChange={setAnimSpeed}
-            onTogglePreview={() => setPreviewEnabled((p) => !p)}
-            onUndo={() => jumpToHistoryIndex(historyIndex - 1)}
-            onRedo={() => jumpToHistoryIndex(historyIndex + 1)}
-            onRestart={startNewGame}
-            onToggleDrawer={(drawer) =>
-              setActiveDrawer((curr) => (curr === drawer ? 'none' : drawer))
-            }
           />
 
           </>}
@@ -873,19 +875,6 @@ export default function App() {
             themeId={themeId}
             mandarinValue={rules.mandarinValue}
             onClose={() => setShowRulesModal(false)}
-          />
-        )}
-
-        {phase === 'paused' && (
-          <PauseModal
-            themeId={themeId}
-            onResume={() => setPhase('playing')}
-            onRestart={startNewGame}
-            onBackToTitle={() => {
-              cancelRunningAnimations();
-              setActiveDrawer('none');
-              setPhase('title');
-            }}
           />
         )}
 

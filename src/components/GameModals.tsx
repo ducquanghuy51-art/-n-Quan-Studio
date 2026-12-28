@@ -1,83 +1,8 @@
 import { motion } from 'framer-motion';
-import { Home, Play, RotateCcw, Trophy } from 'lucide-react';
+import { Home, RotateCcw, Trophy } from 'lucide-react';
 import type { CustomPalette, GameMode, GameState, ThemeId } from '../game/types';
 import { getNetPlayerScore } from '../game/rules';
 import { THEMES } from '../themes/themes';
-
-interface PauseModalProps {
-  themeId: ThemeId;
-  onResume: () => void;
-  onRestart: () => void;
-  onBackToTitle: () => void;
-}
-
-export function PauseModal({
-  themeId,
-  onResume,
-  onRestart,
-  onBackToTitle,
-}: PauseModalProps) {
-  const theme = THEMES[themeId];
-
-  return (
-    <div
-      className="fixed inset-0 z-40 flex items-center justify-center p-4"
-      style={{ backgroundColor: 'rgba(6, 5, 4, 0.74)' }}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Tạm dừng ván đấu"
-    >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.94 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.94 }}
-        className="w-full max-w-sm rounded-2xl border p-6 shadow-2xl text-center flex flex-col gap-4"
-        style={{
-          backgroundColor: theme.ui.surfaceElevated,
-          borderColor: theme.ui.border,
-          color: theme.ui.textPrimary,
-        }}
-      >
-        <h2 className="font-display font-bold text-2xl">Tạm Dừng</h2>
-        <p className="text-xs" style={{ color: theme.ui.textMuted }}>
-          Trận đấu được giữ nguyên trạng thái. Nhấn Esc hoặc Tiếp tục để quay lại bàn cờ.
-        </p>
-
-        <div className="flex flex-col gap-2.5 mt-1">
-          <button
-            type="button"
-            onClick={onResume}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-bold cursor-pointer"
-            style={{ backgroundColor: theme.ui.accent, color: theme.ui.accentText }}
-          >
-            <Play className="w-4 h-4" />
-            <span>Tiếp tục chơi</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onRestart}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border text-sm font-semibold hover:bg-white/10 transition-colors cursor-pointer"
-            style={{ borderColor: theme.ui.border }}
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>Chơi ván mới</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onBackToTitle}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border text-sm font-semibold hover:bg-white/10 transition-colors cursor-pointer"
-            style={{ borderColor: theme.ui.border, color: theme.ui.textMuted }}
-          >
-            <Home className="w-4 h-4" />
-            <span>Màn hình chính</span>
-          </button>
-        </div>
-      </motion.div>
-    </div>
-  );
-}
 
 interface GameOverModalProps {
   gameState: GameState;

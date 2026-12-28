@@ -1302,6 +1302,7 @@ export class BoardScene3D {
   private emitProjections(): void {
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
+    const bounds = this.container.getBoundingClientRect();
     const coords: ProjectedCellCoord[] = [];
     for (let i = 0; i < 12; i++) {
       getCellWorldCenter(i, _v3A);
@@ -1310,8 +1311,8 @@ export class BoardScene3D {
       const visible = _v3A.z >= -1 && _v3A.z <= 1;
       coords.push({
         index: i,
-        x: ((_v3A.x + 1) / 2) * width,
-        y: ((-_v3A.y + 1) / 2) * height,
+        x: bounds.left + ((_v3A.x + 1) / 2) * width,
+        y: bounds.top + ((-_v3A.y + 1) / 2) * height,
         visible,
       });
     }

@@ -1,4 +1,3 @@
-import { HelpCircle, Pause, Volume2, VolumeX } from 'lucide-react';
 import type { CustomPalette, GameMode, GameState, ThemeId } from '../game/types';
 import { getNetPlayerScore } from '../game/rules';
 import { THEMES } from '../themes/themes';
@@ -10,12 +9,7 @@ interface TopScoreHUDProps {
   palette: CustomPalette;
   isAnimating: boolean;
   isAIThinking: boolean;
-  muted: boolean;
-  volume: number;
-  onToggleMute: () => void;
-  onVolumeChange: (v: number) => void;
-  onOpenRules: () => void;
-  onPause: () => void;
+  paused: boolean;
 }
 
 export function TopScoreHUD({
@@ -25,12 +19,7 @@ export function TopScoreHUD({
   palette,
   isAnimating,
   isAIThinking,
-  muted,
-  volume,
-  onToggleMute,
-  onVolumeChange,
-  onOpenRules,
-  onPause,
+  paused,
 }: TopScoreHUDProps) {
   const theme = THEMES[themeId];
   const p1Score = getNetPlayerScore(gameState, 1);
@@ -41,7 +30,7 @@ export function TopScoreHUD({
   const p2Debt = p2.debtToOpponent + p2.debtToBank;
 
   const p2Label = mode === 'ai' ? 'AI (Bên 2)' : 'Bên 2';
-  const activeTurnLabel = isAIThinking
+  const activeTurnLabel = paused ? 'Tạm dừng' : isAIThinking
     ? 'AI đang tính nước...'
     : isAnimating
       ? 'Đang rải quân...'
@@ -140,66 +129,6 @@ export function TopScoreHUD({
         </div>
       </div>
 
-      {/* Top-Right Compact Utility Controls */}
-      <div
-        className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border shadow-lg pointer-events-auto"
-        style={{
-          backgroundColor: theme.ui.surface,
-          borderColor: theme.ui.border,
-          color: theme.ui.textPrimary,
-        }}
-      >
-        <button
-          type="button"
-          onClick={(e) => {
-            e.currentTarget.blur();
-            onOpenRules();
-          }}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-white/10 transition-colors whitespace-nowrap cursor-pointer"
-          aria-label="Mở bảng hướng dẫn luật chơi"
-        >
-          <HelpCircle className="w-4 h-4" />
-          <span className="hidden sm:inline">Luật chơi</span>
-        </button>
-
-        <div className="flex items-center gap-1.5 px-1.5">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.currentTarget.blur();
-              onToggleMute();
-            }}
-            className="p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
-            aria-label={muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
-            title={muted ? 'Bật âm thanh (M)' : 'Tắt âm thanh (M)'}
-          >
-            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-          </button>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={muted ? 0 : volume}
-            onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
-            aria-label="Âm lượng hiệu ứng"
-            className="hidden md:block w-16 accent-amber-500 cursor-pointer"
-          />
-        </div>
-
-        <button
-          type="button"
-          onClick={(e) => {
-            e.currentTarget.blur();
-            onPause();
-          }}
-          className="p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
-          aria-label="Tạm dừng trò chơi"
-          title="Tạm dừng (Esc / P)"
-        >
-          <Pause className="w-4 h-4" />
-        </button>
-      </div>
     </div>
   );
 }

@@ -24,3 +24,15 @@ test('tablet landscape opens the game without horizontal overflow', async ({ pag
   await expect(page.getByRole('button', { name: /Tạm dừng/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('side rails pause without a modal and return to the title', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Bắt đầu ván đấu' }).click();
+  await page.getByRole('button', { name: 'Tạm dừng', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Tiếp tục', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+  await page.getByRole('button', { name: 'Màn hình chính', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Tiếp tục ván' })).toBeVisible();
+});
