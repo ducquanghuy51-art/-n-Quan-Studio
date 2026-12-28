@@ -74,3 +74,27 @@ for (const size of [{ width: 390, height: 844 }, { width: 873, height: 393 }, { 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
+
+for (const size of [{ width: 390, height: 844 }, { width: 873, height: 393 }, { width: 1280, height: 800 }]) {
+  test('history stays clear of the right rail at ' + size.width + 'x' + size.height, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Bắt đầu ván đấu' }).click();
+    const history = page.getByRole('button', { name: 'Lịch sử nước đi' });
+    await history.click();
+    const panel = page.locator('.studio-history-panel');
+    const rail = page.getByRole('navigation', { name: 'Điều khiển ván' });
+    await expect(panel).toBeVisible();
+    await expect(rail).toBeVisible();
+    await expect(history).toHaveAttribute('aria-pressed', 'true');
+    const p = (await panel.boundingBox())!;
+    const r = (await rail.boundingBox())!;
+    expect(p.x).toBeGreaterThanOrEqual(0);
+    expect(p.y).toBeGreaterThanOrEqual(0);
+    expect(p.x + p.width).toBeLessThanOrEqual(size.width);
+    expect(p.y + p.height).toBeLessThanOrEqual(size.height);
+    expect(p.x + p.width <= r.x || p.y + p.height <= r.y || p.y >= r.y + r.height).toBe(true);
+    await history.click();
+    await expect(panel).toBeHidden();
+  });
+}

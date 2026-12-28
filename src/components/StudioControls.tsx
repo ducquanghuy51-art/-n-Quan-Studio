@@ -12,7 +12,7 @@ const themeIcons = {
 
 interface Props {
   themeId: ThemeId; paused: boolean; hasProgress: boolean; view: '2d' | '3d'; canUse3d: boolean; viewBusy: boolean;
-  soundOpen: boolean; confirmNew: boolean; muted: boolean; volume: number;
+  soundOpen: boolean; historyOpen: boolean; confirmNew: boolean; muted: boolean; volume: number;
   animSpeed: AnimationSpeed; previewEnabled: boolean;
   onTheme: (id: ThemeId) => void; onPause: () => void; onHome: () => void; onNew: () => void;
   onSoundOpen: (open: boolean) => void; onConfirmNew: (open: boolean) => void;
@@ -74,7 +74,7 @@ export function StudioControls(p: Props) {
         <IconButton label="Âm thanh" expanded={p.soundOpen} onClick={() => {
           p.onConfirmNew(false); p.onSoundOpen(!p.soundOpen);
         }}>{p.muted || p.volume === 0 ? <VolumeX size={20} /> : <Volume2 size={20} />}</IconButton>
-        <IconButton label="Lịch sử nước đi" onClick={() => drawer('history')}><History size={20} /></IconButton>
+        <IconButton label="Lịch sử nước đi" pressed={p.historyOpen} onClick={() => drawer('history')}><History size={20} /></IconButton>
         <IconButton label="Luật chơi" onClick={() => { close(); p.onRules(); }}><BookOpen size={20} /></IconButton>
         <IconButton label={p.previewEnabled ? 'Tắt gợi ý' : 'Bật gợi ý'} pressed={p.previewEnabled}
           onClick={() => { close(); p.onPreview(); }}>{p.previewEnabled ? <Lightbulb size={20} /> : <LightbulbOff size={20} />}</IconButton>

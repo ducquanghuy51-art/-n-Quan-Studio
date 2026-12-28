@@ -792,15 +792,20 @@ export default function App() {
       )}
 
       {/* Active Playing HUD */}
-      {phase !== 'title' && phase !== 'gameover' && activeDrawer === 'none' && !showRulesModal && <StudioControls
+      {phase !== 'title' && phase !== 'gameover' && activeDrawer !== 'palette' && !showRulesModal && <StudioControls
         themeId={themeId} paused={phase === 'paused'} hasProgress={gameState.turnCount > 0 || isAnimating}
-        view={compact ? '2d' : '3d'} canUse3d={!forceTouchBoard} viewBusy={isAnimating || isAIThinking} soundOpen={soundOpen} confirmNew={confirmNew}
+        historyOpen={activeDrawer === 'history'} view={compact ? '2d' : '3d'} canUse3d={!forceTouchBoard} viewBusy={isAnimating || isAIThinking} soundOpen={soundOpen} confirmNew={confirmNew}
         muted={muted} volume={volume} animSpeed={animSpeed} previewEnabled={previewEnabled}
-        onTheme={handleThemeChange} onPause={togglePause} onHome={goHome} onNew={startNewGame}
-        onSoundOpen={setSoundOpen} onConfirmNew={setConfirmNew} onMute={handleToggleMute}
-        onVolume={handleVolumeChange} onView={() => setBoardView(compact ? '3d' : '2d')} onSpeed={setAnimSpeed}
-        onPreview={() => setPreviewEnabled(p => !p)}
-        onDrawer={setActiveDrawer} onRules={() => setShowRulesModal(true)}
+        onTheme={id => { setActiveDrawer('none'); handleThemeChange(id); }}
+        onPause={() => { setActiveDrawer('none'); togglePause(); }} onHome={goHome} onNew={startNewGame}
+        onSoundOpen={open => { if (open) setActiveDrawer('none'); setSoundOpen(open); }}
+        onConfirmNew={open => { if (open) setActiveDrawer('none'); setConfirmNew(open); }} onMute={handleToggleMute}
+        onVolume={handleVolumeChange}
+        onView={() => { setActiveDrawer('none'); setBoardView(compact ? '3d' : '2d'); }}
+        onSpeed={speed => { setActiveDrawer('none'); setAnimSpeed(speed); }}
+        onPreview={() => { setActiveDrawer('none'); setPreviewEnabled(p => !p); }}
+        onDrawer={kind => setActiveDrawer(prev => prev === kind ? 'none' : kind)}
+        onRules={() => { setActiveDrawer('none'); setShowRulesModal(true); }}
       />}
       {phase !== 'title' && compact && (
         <TouchBoard board={displayBoard} gameState={gameState} mode={mode} themeId={themeId}

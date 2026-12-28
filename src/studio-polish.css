@@ -157,3 +157,27 @@ body:not([data-state="title"]) [data-testid="three-canvas-container"]{right: 112
     top: calc(280px + var(--safe-top));
   }
 }
+
+/* History opens beside the action rail and scrolls independently. */
+.studio-history-panel {
+  position: fixed; z-index: 35; top: max(12px, var(--safe-top)); bottom: max(12px, var(--safe-bottom));
+  right: calc(max(6px, var(--safe-right)) + 58px); width: min(336px, calc(100vw - 84px));
+  height: auto; max-height: 520px; margin-block: auto; display: flex; flex-direction: column;
+  border: 1px solid; border-radius: 16px; overflow: hidden; box-shadow: 0 12px 36px rgba(0,0,0,.32);
+}
+.studio-history-panel > :first-child, .studio-history-panel > :nth-child(2) { flex: none; }
+.studio-history-panel [aria-label="Đóng bảng lịch sử"] { width: 40px; height: 40px; display: grid; place-items: center; }
+.studio-history-list {
+  position: relative; min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 6px; padding: 10px;
+}
+.studio-history-list > button { flex: none; }
+@media (max-width: 700px) and (orientation: portrait) {
+  .studio-history-panel {
+    top: calc(270px + var(--safe-top)); bottom: max(12px, var(--safe-bottom));
+    right: max(8px, var(--safe-right)); width: min(360px, calc(100vw - 16px)); max-height: none; margin-block: 0;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .studio-history-panel { right: calc(112px + var(--safe-right)); width: min(336px, calc(100vw - 176px)); }
+}

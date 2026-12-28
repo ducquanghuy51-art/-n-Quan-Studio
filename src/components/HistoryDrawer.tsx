@@ -28,10 +28,17 @@ export function HistoryDrawer({
   onClose,
 }: HistoryDrawerProps) {
   const theme = THEMES[themeId];
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const list = listRef.current;
+    const current = list?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!list || !current) return;
+    const top = current.offsetTop;
+    if (top < list.scrollTop) list.scrollTo({ top, behavior: 'smooth' });
+    else if (top + current.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTo({ top: top + current.offsetHeight - list.clientHeight, behavior: 'smooth' });
+    }
   }, [history.length, currentIndex]);
 
   return (
@@ -40,7 +47,7 @@ export function HistoryDrawer({
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: 24 }}
       transition={{ duration: 0.2 }}
-      className="fixed top-20 right-3 bottom-24 z-30 w-84 max-w-[92vw] rounded-xl border shadow-2xl flex flex-col overflow-hidden"
+      className="studio-history-panel"
       style={{
         backgroundColor: theme.ui.surfaceElevated,
         borderColor: theme.ui.border,
@@ -56,7 +63,7 @@ export function HistoryDrawer({
         <div>
           <h2 className="font-display font-bold text-base">Lịch Sử Nước Đi</h2>
           <p className="text-[11px]" style={{ color: theme.ui.textMuted }}>
-            Nhấp bất kỳ mốc nào để tua ngược bàn cờ 3D
+            Chọn một mốc để xem lại ván
           </p>
         </div>
         <button
@@ -108,7 +115,7 @@ export function HistoryDrawer({
       </div>
 
       {/* Timeline List */}
-      <div className="flex-1 overflow-y-auto studio-scroll p-3 flex flex-col gap-1.5">
+      <div ref={listRef} className="studio-history-list studio-scroll">
         {history.map((entry, idx) => {
           const isCurrent = idx === currentIndex;
           const isFuture = idx > currentIndex;
@@ -123,6 +130,7 @@ export function HistoryDrawer({
             <button
               key={entry.id}
               type="button"
+              aria-current={isCurrent ? 'step' : undefined}
               onClick={() => onJumpTo(idx)}
               className="w-full text-left p-2.5 rounded-lg border transition-colors cursor-pointer"
               style={{
@@ -178,7 +186,6 @@ export function HistoryDrawer({
             </button>
           );
         })}
-        <div ref={bottomRef} />
       </div>
 
       {/* Status Footer */}
