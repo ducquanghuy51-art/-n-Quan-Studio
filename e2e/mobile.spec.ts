@@ -37,19 +37,40 @@ test('side rails pause without a modal and return to the title', async ({ page }
   await expect(page.getByRole('button', { name: 'Tiếp tục ván' })).toBeVisible();
 });
 
-test('icon rails expose grouped color and utility controls', async ({ page }) => {
+
+test('board controls and palette work in portrait', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Bắt đầu ván đấu' }).click();
-  await expect(page.getByRole('group', { name: 'Giao diện bàn cờ' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Chọn màu quân' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Chuyển sang 3D' })).toBeVisible();
+  await page.getByRole('button', { name: 'Âm thanh', exact: true }).click();
+  await expect(page.getByRole('slider', { name: 'Âm lượng' })).toBeVisible();
   await page.getByRole('button', { name: 'Tắt âm thanh' }).click();
   await expect(page.getByRole('button', { name: 'Bật âm thanh' })).toBeVisible();
-  await page.getByRole('button', { name: 'Tắt gợi ý' }).click();
-  await expect(page.getByRole('button', { name: 'Bật gợi ý' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Lịch sử nước đi' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Luật chơi' })).toBeVisible();
-  await page.getByRole('button', { name: 'Tùy chọn nâng cao' }).click();
-  await expect(page.getByRole('slider', { name: 'Âm lượng' })).toBeVisible();
-  await page.getByRole('button', { name: 'Đóng tùy chọn nâng cao' }).click();
+  await page.getByRole('slider', { name: 'Âm lượng' }).fill('0.4');
+  await expect(page.getByRole('button', { name: 'Tắt âm thanh' })).toBeVisible();
+  await page.getByRole('button', { name: 'Đóng âm thanh' }).click();
+  await page.getByRole('button', { name: 'Chọn màu quân' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Phổ màu quân cờ' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('tab', { name: 'Quân Quan' }).click();
+  await expect(dialog.getByRole('tab', { name: 'Quân Quan' })).toHaveAttribute('aria-selected', 'true');
+  const box = await dialog.boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+  await dialog.getByRole('button', { name: 'Đóng bảng phối màu' }).click();
 });
+
+for (const size of [{ width: 390, height: 844 }, { width: 873, height: 393 }, { width: 1280, height: 800 }]) {
+  test('home and player status fit ' + size.width + 'x' + size.height, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Bắt đầu ván đấu' })).toBeInViewport();
+    await page.getByRole('button', { name: 'Bắt đầu ván đấu' }).click();
+    const strip = await page.locator('.studio-player-strip').boundingBox();
+    expect(strip!.x).toBeGreaterThanOrEqual(0);
+    expect(strip!.x + strip!.width).toBeLessThanOrEqual(size.width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}

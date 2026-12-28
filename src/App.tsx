@@ -10,7 +10,6 @@ import type {
   AIDifficulty,
   AnimationSpeed,
   BoardCell,
-  CameraMode,
   CustomPalette,
   GameMode,
   GamePhase,
@@ -109,7 +108,6 @@ export default function App() {
   const [palette, setPalette] = useState<CustomPalette>(
     saved.palette ?? THEMES[saved.themeId ?? 'heritage-wood'].defaultPalette,
   );
-  const [cameraMode, setCameraMode] = useState<CameraMode>('isometric');
   const [animSpeed, setAnimSpeed] = useState<AnimationSpeed>(saved.animSpeed ?? 'normal');
   const [previewEnabled, setPreviewEnabled] = useState<boolean>(saved.previewEnabled ?? true);
   const [muted, setMuted] = useState<boolean>(saved.muted ?? false);
@@ -129,7 +127,7 @@ export default function App() {
   const [isAIThinking, setIsAIThinking] = useState<boolean>(false);
   const [projectedCoords, setProjectedCoords] = useState<ProjectedCellCoord[]>([]);
   const [banner, setBanner] = useState<DramaBanner | null>(null);
-  const [controlsOpen, setControlsOpen] = useState<boolean>(false);
+  const [soundOpen, setSoundOpen] = useState<boolean>(false);
   const [confirmNew, setConfirmNew] = useState(false);
   const [activeDrawer, setActiveDrawer] = useState<'none' | 'history' | 'palette'>('none');
   const [showRulesModal, setShowRulesModal] = useState<boolean>(false);
@@ -137,7 +135,9 @@ export default function App() {
   const [savedMatch, setSavedMatch] = useState(readMatch);
   const [records, setRecords] = useState(readRecords);
   const [forceTouchBoard, setForceTouchBoard] = useState(false);
-  const compact = useCompactLayout() || forceTouchBoard;
+  const smallLayout = useCompactLayout();
+  const [boardView, setBoardView] = useState<'2d' | '3d' | null>(null);
+  const compact = forceTouchBoard || (boardView ? boardView === '2d' : smallLayout);
   const matchIdRef = useRef(makeMatchId());
 
   // Refs for isolated Three.js canvas lifecycle & async cancellation
@@ -278,10 +278,6 @@ export default function App() {
   useEffect(() => {
     sceneRef.current?.setGamePhase(phase);
   }, [phase, compact]);
-
-  useEffect(() => {
-    sceneRef.current?.setCameraMode(cameraMode);
-  }, [cameraMode, compact]);
 
   useEffect(() => {
     sceneRef.current?.setAnimationSpeed(animSpeed);
@@ -571,7 +567,7 @@ export default function App() {
     } else if (current.phase === 'paused') {
       setPhase('playing');
     }
-    setControlsOpen(false);
+    setSoundOpen(false);
     setConfirmNew(false);
   }, [cancelRunningAnimations]);
 
@@ -581,7 +577,7 @@ export default function App() {
     setSelectedPit(null);
     setHoverDirection(null);
     setActiveDrawer('none');
-    setControlsOpen(false);
+    setSoundOpen(false);
     setConfirmNew(false);
     setPhase('title');
   }, [cancelRunningAnimations]);
@@ -632,12 +628,17 @@ export default function App() {
   }, []);
 
   const handleToggleMute = useCallback(() => {
-    setMuted((prev) => {
-      const next = !prev;
-      soundEngine.setMuted(next);
-      return next;
+    if (volume === 0) {
+      setVolume(0.65);
+      setMuted(false);
+      soundEngine.setMuted(false);
+      return;
+    }
+    setMuted(prev => {
+      soundEngine.setMuted(!prev);
+      return !prev;
     });
-  }, []);
+  }, [volume]);
 
   const handleVolumeChange = useCallback((v: number) => {
     setVolume(v);
@@ -648,8 +649,8 @@ export default function App() {
     soundEngine.setVolume(v);
   }, [muted]);
 
-  const backRef = useRef({ phase, selectedPit, activeDrawer, showRulesModal, showRecords, controlsOpen, confirmNew });
-  backRef.current = { phase, selectedPit, activeDrawer, showRulesModal, showRecords, controlsOpen, confirmNew };
+  const backRef = useRef({ phase, selectedPit, activeDrawer, showRulesModal, showRecords, soundOpen, confirmNew });
+  backRef.current = { phase, selectedPit, activeDrawer, showRulesModal, showRecords, soundOpen, confirmNew };
   useEffect(() => {
     const pauseInBackground = () => {
       if (backRef.current.phase !== 'playing') return;
@@ -668,7 +669,7 @@ export default function App() {
         if (s.showRulesModal) setShowRulesModal(false);
         else if (s.showRecords) setShowRecords(false);
         else if (s.confirmNew) setConfirmNew(false);
-        else if (s.controlsOpen) setControlsOpen(false);
+        else if (s.soundOpen) setSoundOpen(false);
         else if (s.activeDrawer !== 'none') setActiveDrawer('none');
         else if (s.selectedPit !== null) { setSelectedPit(null); setHoverDirection(null); }
         else if (s.phase === 'playing' || s.phase === 'paused') togglePause();
@@ -685,7 +686,7 @@ export default function App() {
   // Global keyboard shortcuts (Title Enter/Space, Esc/P Pause, H Dock, M Mute, 1-5 pit, ArrowLeft/Right sow)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if ((e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) && e.key !== 'Escape') return;
 
       if (showRecords) { if (e.key === 'Escape') setShowRecords(false); return; }
       if (phase === 'title') {
@@ -703,9 +704,9 @@ export default function App() {
         return;
       }
 
-      if (e.key === 'Escape' && (confirmNew || controlsOpen)) {
+      if (e.key === 'Escape' && (confirmNew || soundOpen)) {
         setConfirmNew(false);
-        setControlsOpen(false);
+        setSoundOpen(false);
         return;
       }
       if (e.key === 'Escape' || e.key.toLowerCase() === 'p') {
@@ -725,7 +726,8 @@ export default function App() {
       if (phase !== 'playing') return;
 
       if (e.key.toLowerCase() === 'h') {
-        setControlsOpen((c) => !c);
+        setSoundOpen(false);
+        setActiveDrawer('history');
       } else if (e.key.toLowerCase() === 'm') {
         handleToggleMute();
       } else if (e.key >= '1' && e.key <= '5') {
@@ -747,7 +749,7 @@ export default function App() {
     phase,
     showRulesModal,
     showRecords,
-    controlsOpen,
+    soundOpen,
     confirmNew,
     togglePause,
     selectedPit,
@@ -761,7 +763,7 @@ export default function App() {
 
   return (
     <div
-      className={'relative w-full h-full overflow-hidden' + (compact ? ' app-compact' : '')}
+      className={'relative w-full h-full overflow-hidden' + (compact ? ' app-compact' : '') + (smallLayout ? ' app-small' : '')}
       style={{ backgroundColor: THEMES[themeId].bgColor }}
     >
       {/* Dedicated Isolated WebGL Canvas Mount (never re-mounts on HUD state changes) */}
@@ -792,14 +794,12 @@ export default function App() {
       {/* Active Playing HUD */}
       {phase !== 'title' && phase !== 'gameover' && activeDrawer === 'none' && !showRulesModal && <StudioControls
         themeId={themeId} paused={phase === 'paused'} hasProgress={gameState.turnCount > 0 || isAnimating}
-        compact={compact} controlsOpen={controlsOpen} confirmNew={confirmNew}
-        muted={muted} volume={volume} cameraMode={cameraMode} animSpeed={animSpeed}
-        previewEnabled={previewEnabled} canUndo={historyIndex > 0} canRedo={historyIndex < history.length - 1}
+        view={compact ? '2d' : '3d'} canUse3d={!forceTouchBoard} viewBusy={isAnimating || isAIThinking} soundOpen={soundOpen} confirmNew={confirmNew}
+        muted={muted} volume={volume} animSpeed={animSpeed} previewEnabled={previewEnabled}
         onTheme={handleThemeChange} onPause={togglePause} onHome={goHome} onNew={startNewGame}
-        onControls={setControlsOpen} onConfirmNew={setConfirmNew} onMute={handleToggleMute}
-        onVolume={handleVolumeChange} onCamera={setCameraMode} onSpeed={setAnimSpeed}
+        onSoundOpen={setSoundOpen} onConfirmNew={setConfirmNew} onMute={handleToggleMute}
+        onVolume={handleVolumeChange} onView={() => setBoardView(compact ? '3d' : '2d')} onSpeed={setAnimSpeed}
         onPreview={() => setPreviewEnabled(p => !p)}
-        onUndo={() => jumpToHistoryIndex(historyIndex - 1)} onRedo={() => jumpToHistoryIndex(historyIndex + 1)}
         onDrawer={setActiveDrawer} onRules={() => setShowRulesModal(true)}
       />}
       {phase !== 'title' && compact && (

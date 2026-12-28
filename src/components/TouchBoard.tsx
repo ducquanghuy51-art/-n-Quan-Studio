@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { BoardCell, CustomPalette, GameMode, GameState, ScreenDirection, ThemeId } from '../game/types';
-import { getNetPlayerScore, getPlayerPits, getPitDisplayLabel, previewMove } from '../game/rules';
+import { getPlayerPits, getPitDisplayLabel, previewMove } from '../game/rules';
 import { THEMES } from '../themes/themes';
+import { PlayerStatusStrip } from './TopScoreHUD';
 
 const compactQuery = '(max-width: 700px), (max-height: 500px) and (max-width: 1000px)';
 export function useCompactLayout(): boolean {
@@ -40,16 +41,8 @@ export function TouchBoard(p: Props) {
   return (
     <section className="studio-touch-game" style={{ background: theme.bgColor, color: theme.ui.textPrimary }} aria-label="Bàn Ô Ăn Quan">
       <header className="studio-touch-header">
-        <div className="studio-touch-score" style={{ borderColor: p.palette.p1Color }}>
-          <span>Bên 1</span><strong>{getNetPlayerScore(p.gameState, 1)}</strong>
-        </div>
-        <div className="studio-touch-turn" aria-live="polite">
-          <strong>{p.isAIThinking ? 'AI đang tính' : p.paused ? 'Tạm dừng' : 'Lượt Bên ' + p.gameState.currentPlayer}</strong>
-          <small>Ván · {p.gameState.turnCount}</small>
-        </div>
-        <div className="studio-touch-score" style={{ borderColor: p.palette.p2Color }}>
-          <span>Bên 2</span><strong>{getNetPlayerScore(p.gameState, 2)}</strong>
-        </div>
+        <PlayerStatusStrip gameState={p.gameState} mode={p.mode} themeId={p.themeId} palette={p.palette}
+          isAnimating={p.isAnimating} isAIThinking={p.isAIThinking} paused={p.paused} />
       </header>
       <div className="studio-touch-center">
         <div className="studio-touch-grid" aria-label="Các ô trên bàn cờ">
