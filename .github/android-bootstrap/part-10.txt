@@ -48,7 +48,7 @@ if (process.argv[2] === 'native') {
     '@fontsource/playfair-display': '^5.2.0', '@fontsource/plus-jakarta-sans': '^5.2.0',
     '@fontsource/jetbrains-mono': '^5.2.0'
   });
-  Object.assign(pkg.devDependencies, { '@capacitor/cli': '^8.0.0', '@playwright/test': '^1.55.0' });
+  Object.assign(pkg.devDependencies, { '@capacitor/cli': '^8.0.0', '@playwright/test': '^1.55.0', esbuild: '^0.28.0' });
   put('package.json', JSON.stringify(pkg, null, 2) + '\n');
   put('.gitignore', read('.gitignore') + '\nplaywright-report/\ntest-results/\n');
 }
