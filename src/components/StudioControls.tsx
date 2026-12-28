@@ -56,7 +56,7 @@ export function StudioControls(p: Props) {
         <button type="button" onClick={() => { close(); p.onNew(); }}><Check size={16} /> Bắt đầu</button></div>
     </section>}
     <button type="button" className="studio-controls-trigger" style={surface} aria-expanded={p.controlsOpen}
-      onClick={() => { setConfirmNew(false); p.onControls(!p.controlsOpen); }}>
+      onClick={() => { p.onConfirmNew(false); p.onControls(!p.controlsOpen); }}>
       <SlidersHorizontal size={17} /> Điều khiển
     </button>
     {p.controlsOpen && <section className="studio-controls-panel" aria-label="Bảng điều khiển" style={surface}>
