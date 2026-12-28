@@ -36,3 +36,20 @@ test('side rails pause without a modal and return to the title', async ({ page }
   await page.getByRole('button', { name: 'Màn hình chính', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Tiếp tục ván' })).toBeVisible();
 });
+
+test('icon rails expose grouped color and utility controls', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Bắt đầu ván đấu' }).click();
+  await expect(page.getByRole('group', { name: 'Giao diện bàn cờ' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Chọn màu quân' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tắt âm thanh' }).click();
+  await expect(page.getByRole('button', { name: 'Bật âm thanh' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tắt gợi ý' }).click();
+  await expect(page.getByRole('button', { name: 'Bật gợi ý' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lịch sử nước đi' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Luật chơi' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tùy chọn nâng cao' }).click();
+  await expect(page.getByRole('slider', { name: 'Âm lượng' })).toBeVisible();
+  await page.getByRole('button', { name: 'Đóng tùy chọn nâng cao' }).click();
+});

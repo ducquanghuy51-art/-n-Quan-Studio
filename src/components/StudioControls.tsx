@@ -1,6 +1,7 @@
+import type { ReactNode } from 'react';
 import {
-  BookOpen, BrickWall, Camera, Check, Cpu, Eye, EyeOff, FilePlus2, Gauge, Gem,
-  History, House, Palette, Pause, Play, Redo2, SlidersHorizontal, Trees, Undo2,
+  BookOpen, BrickWall, Camera, Check, Cpu, FilePlus2, Gauge, Gem, History, House,
+  Lightbulb, LightbulbOff, Palette, Pause, Play, Redo2, Settings2, Trees, Undo2,
   Volume2, VolumeX, X,
 } from 'lucide-react';
 import type { AnimationSpeed, CameraMode, ThemeId } from '../game/types';
@@ -15,70 +16,85 @@ interface Props {
   controlsOpen: boolean; confirmNew: boolean; muted: boolean; volume: number; cameraMode: CameraMode;
   animSpeed: AnimationSpeed; previewEnabled: boolean; canUndo: boolean; canRedo: boolean;
   onTheme: (id: ThemeId) => void; onPause: () => void; onHome: () => void; onNew: () => void;
-  onControls: (open: boolean) => void; onConfirmNew: (open: boolean) => void; onMute: () => void; onVolume: (volume: number) => void;
+  onControls: (open: boolean) => void; onConfirmNew: (open: boolean) => void;
+  onMute: () => void; onVolume: (volume: number) => void;
   onCamera: (mode: CameraMode) => void; onSpeed: (speed: AnimationSpeed) => void;
   onPreview: () => void; onUndo: () => void; onRedo: () => void;
   onDrawer: (drawer: 'history' | 'palette') => void; onRules: () => void;
+}
+
+function IconButton({ label, children, onClick, pressed, disabled }: {
+  label: string; children: ReactNode; onClick: () => void; pressed?: boolean; disabled?: boolean;
+}) {
+  return <button type="button" className="studio-icon-button" aria-label={label} data-tip={label}
+    aria-pressed={pressed} disabled={disabled} onClick={onClick}>{children}</button>;
 }
 
 export function StudioControls(p: Props) {
   const theme = THEMES[p.themeId];
   const surface = { backgroundColor: theme.ui.surface, borderColor: theme.ui.border, color: theme.ui.textPrimary };
   const close = () => { p.onControls(false); p.onConfirmNew(false); };
-  const openDrawer = (drawer: 'history' | 'palette') => { close(); p.onDrawer(drawer); };
-  const cycleSpeed = () => p.onSpeed(p.animSpeed === 'slow' ? 'normal' : p.animSpeed === 'normal' ? 'fast' : 'slow');
+  const drawer = (kind: 'history' | 'palette') => { close(); p.onDrawer(kind); };
   const speedName = p.animSpeed === 'slow' ? 'Chậm' : p.animSpeed === 'fast' ? 'Nhanh' : 'Vừa';
+  const cycleSpeed = () => p.onSpeed(p.animSpeed === 'slow' ? 'normal' : p.animSpeed === 'normal' ? 'fast' : 'slow');
   return <>
-    <nav className="studio-theme-rail" aria-label="Giao diện bàn cờ" style={surface}>
-      {THEME_LIST.map(t => {
-        const Icon = themeIcons[t.id];
-        return <button key={t.id} type="button" aria-label={t.name} title={t.name}
-          aria-pressed={p.themeId === t.id} onClick={() => p.onTheme(t.id)}
-          style={p.themeId === t.id ? { backgroundColor: theme.ui.accent, color: theme.ui.accentText } : undefined}>
-          <Icon size={20} aria-hidden="true" />
-        </button>;
-      })}
+    <nav className="studio-theme-rail" aria-label="Giao diện và màu quân" style={surface}>
+      <div className="studio-rail-group" role="group" aria-label="Giao diện bàn cờ">
+        {THEME_LIST.map(t => {
+          const Icon = themeIcons[t.id];
+          return <IconButton key={t.id} label={t.name} pressed={p.themeId === t.id} onClick={() => p.onTheme(t.id)}>
+            <Icon size={20} aria-hidden="true" />
+          </IconButton>;
+        })}
+      </div>
+      <div className="studio-rail-group" role="group" aria-label="Màu quân">
+        <IconButton label="Chọn màu quân" onClick={() => drawer('palette')}><Palette size={20} /></IconButton>
+      </div>
     </nav>
     <nav className="studio-action-rail" aria-label="Điều khiển ván" style={surface}>
-      <button type="button" onClick={() => { close(); p.onPause(); }}
-        aria-label={p.paused ? 'Tiếp tục' : 'Tạm dừng'} title={p.paused ? 'Tiếp tục' : 'Tạm dừng'} aria-pressed={p.paused}>
-        {p.paused ? <Play size={20} /> : <Pause size={20} />}
-      </button>
-      <button type="button" onClick={() => { close(); p.onHome(); }} aria-label="Màn hình chính" title="Màn hình chính"><House size={20} /></button>
-      <button type="button" onClick={() => { p.onControls(false); if (p.hasProgress) p.onConfirmNew(true); else p.onNew(); }}
-        aria-label="Chơi ván mới" title="Chơi ván mới"><FilePlus2 size={20} /></button>
-    </nav>
-    {(p.controlsOpen || p.confirmNew) && <button className="studio-controls-scrim" type="button" aria-label="Đóng bảng điều khiển" onClick={close} />}
-    {p.confirmNew && <section className="studio-new-confirm" role="dialog" aria-label="Xác nhận ván mới" style={surface}>
-      <strong>Chơi ván mới?</strong>
-      <p>Ván đang chơi sẽ được thay thế.</p>
-      <div><button type="button" onClick={close}><X size={16} /> Hủy</button>
-        <button type="button" onClick={() => { close(); p.onNew(); }}><Check size={16} /> Bắt đầu</button></div>
-    </section>}
-    <button type="button" className="studio-controls-trigger" style={surface} aria-expanded={p.controlsOpen}
-      onClick={() => { p.onConfirmNew(false); p.onControls(!p.controlsOpen); }}>
-      <SlidersHorizontal size={17} /> Điều khiển
-    </button>
-    {p.controlsOpen && <section className="studio-controls-panel" aria-label="Bảng điều khiển" style={surface}>
-      <header><strong>Điều khiển</strong><button type="button" onClick={close} aria-label="Đóng bảng điều khiển"><X size={18} /></button></header>
-      <div className="studio-controls-grid">
-        {!p.compact && <button type="button" onClick={() => p.onCamera(p.cameraMode === 'isometric' ? 'topdown' : 'isometric')}>
-          <Camera size={18} /><span>Góc nhìn</span><small>{p.cameraMode === 'isometric' ? '3D' : 'Trên xuống'}</small></button>}
-        <button type="button" onClick={cycleSpeed}><Gauge size={18} /><span>Tốc độ</span><small>{speedName}</small></button>
-        <button type="button" onClick={p.onPreview} aria-pressed={p.previewEnabled}>
-          {p.previewEnabled ? <Eye size={18} /> : <EyeOff size={18} />}<span>Gợi ý</span><small>{p.previewEnabled ? 'Bật' : 'Tắt'}</small></button>
-        <button type="button" onClick={p.onUndo} disabled={!p.canUndo}><Undo2 size={18} /><span>Hoàn tác</span></button>
-        <button type="button" onClick={p.onRedo} disabled={!p.canRedo}><Redo2 size={18} /><span>Đi tiếp</span></button>
-        <button type="button" onClick={() => openDrawer('history')}><History size={18} /><span>Lịch sử</span></button>
-        <button type="button" onClick={() => openDrawer('palette')}><Palette size={18} /><span>Màu quân</span></button>
-        <button type="button" onClick={p.onMute} aria-pressed={!p.muted}>
-          {p.muted ? <VolumeX size={18} /> : <Volume2 size={18} />}<span>Âm thanh</span><small>{p.muted ? 'Tắt' : 'Bật'}</small></button>
-        <button type="button" onClick={() => { close(); p.onRules(); }}><BookOpen size={18} /><span>Luật chơi</span></button>
+      <div className="studio-action-main">
+        <div className="studio-rail-group" role="group" aria-label="Ván chơi">
+          <IconButton label={p.paused ? 'Tiếp tục' : 'Tạm dừng'} pressed={p.paused}
+            onClick={() => { close(); p.onPause(); }}>{p.paused ? <Play size={20} /> : <Pause size={20} />}</IconButton>
+          <IconButton label="Màn hình chính" onClick={() => { close(); p.onHome(); }}><House size={20} /></IconButton>
+          <IconButton label="Chơi ván mới" onClick={() => {
+            p.onControls(false);
+            if (p.hasProgress) p.onConfirmNew(true); else { close(); p.onNew(); }
+          }}><FilePlus2 size={20} /></IconButton>
+        </div>
+        <div className="studio-rail-group studio-more-group" role="group" aria-label="Tùy chọn nâng cao">
+          <IconButton label="Tùy chọn nâng cao" pressed={p.controlsOpen} onClick={() => {
+            p.onConfirmNew(false); p.onControls(!p.controlsOpen);
+          }}><Settings2 size={20} /></IconButton>
+        </div>
       </div>
-      <label className="studio-volume">Âm lượng
-        <input type="range" min="0" max="1" step=".05" value={p.muted ? 0 : p.volume}
-          onChange={e => p.onVolume(Number(e.target.value))} />
+      <div className="studio-rail-group studio-utility-group" role="group" aria-label="Tiện ích">
+        <IconButton label={p.muted ? 'Bật âm thanh' : 'Tắt âm thanh'} onClick={() => { close(); p.onMute(); }}>
+          {p.muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
+        </IconButton>
+        <IconButton label="Lịch sử nước đi" onClick={() => drawer('history')}><History size={20} /></IconButton>
+        <IconButton label="Luật chơi" onClick={() => { close(); p.onRules(); }}><BookOpen size={20} /></IconButton>
+        <IconButton label={p.previewEnabled ? 'Tắt gợi ý' : 'Bật gợi ý'} pressed={p.previewEnabled}
+          onClick={() => { close(); p.onPreview(); }}>{p.previewEnabled ? <Lightbulb size={20} /> : <LightbulbOff size={20} />}</IconButton>
+      </div>
+    </nav>
+    {(p.controlsOpen || p.confirmNew) && <button className="studio-controls-scrim" type="button" aria-label="Đóng tùy chọn" onClick={close} />}
+    {p.confirmNew && <section className="studio-new-confirm" role="dialog" aria-label="Xác nhận ván mới" style={surface}>
+      <strong>Chơi ván mới?</strong><p>Ván đang chơi sẽ được thay thế.</p>
+      <div><IconButton label="Hủy" onClick={close}><X size={18} /></IconButton>
+        <IconButton label="Xác nhận bắt đầu" onClick={() => { close(); p.onNew(); }}><Check size={18} /></IconButton></div>
+    </section>}
+    {p.controlsOpen && <section className="studio-controls-panel" aria-label="Tùy chọn nâng cao" style={surface}>
+      {!p.compact && <IconButton label={p.cameraMode === 'isometric' ? 'Chuyển sang nhìn từ trên' : 'Chuyển sang 3D'}
+        onClick={() => p.onCamera(p.cameraMode === 'isometric' ? 'topdown' : 'isometric')}><Camera size={20} /></IconButton>}
+      <IconButton label={'Tốc độ rải: ' + speedName} onClick={cycleSpeed}><Gauge size={20} /></IconButton>
+      <IconButton label="Hoàn tác" disabled={!p.canUndo} onClick={p.onUndo}><Undo2 size={20} /></IconButton>
+      <IconButton label="Đi tiếp" disabled={!p.canRedo} onClick={p.onRedo}><Redo2 size={20} /></IconButton>
+      <label className="studio-volume" title="Âm lượng"><Volume2 size={18} aria-hidden="true" />
+        <input type="range" min="0" max="1" step=".05" aria-label="Âm lượng"
+          value={p.muted ? 0 : p.volume} onChange={e => p.onVolume(Number(e.target.value))} />
       </label>
+      <IconButton label="Đóng tùy chọn nâng cao" onClick={close}><X size={18} /></IconButton>
     </section>}
   </>;
 }
