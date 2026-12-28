@@ -43,9 +43,9 @@ export function HistoryDrawer({
 
   return (
     <motion.aside
-      initial={{ opacity: 0, x: 24 }}
+      initial={{ opacity: 0, x: -8 }}
       animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: 24 }}
+      exit={{ opacity: 0, x: -8 }}
       transition={{ duration: 0.2 }}
       className="studio-history-panel"
       style={{
